@@ -16,7 +16,7 @@ var CUISINE_DATA_FALLBACK = {
     {
       "id": "kaiseki",
       "label": "会席料理",
-      "price": 5200,
+      "price": 5700,
       "note": "コース料理・個別提供",
       "description": "お一人おひとりにサービスする形式です。前菜〜デザートまでのコース料理です。",
       "image": "https://lh3.googleusercontent.com/d/1bRgwQvLTjS1yXnWmGC9C8kpM1Ks8qlW5",
@@ -29,7 +29,7 @@ var CUISINE_DATA_FALLBACK = {
     {
       "id": "sitting",
       "label": "シッティング（卓盛）",
-      "price": 4700,
+      "price": 5200,
       "note": "大皿盛り・スタッフ取り分け",
       "description": "大皿盛り込み料理となります。卓人数に応じお客様のテーブルまでサービススタッフがお運びしお取り分けいたします。",
       "image": "https://murase-lab.github.io/banquet-service/images/シッティング.webp",
@@ -42,7 +42,7 @@ var CUISINE_DATA_FALLBACK = {
     {
       "id": "buffet",
       "label": "ビュッフェ料理（立食・着席）",
-      "price": 4700,
+      "price": 5200,
       "note": "20名様以上〜",
       "description": "基本ビュッフェ台までお料理を取りに行く形式です。お料理を取り分けるトング類は定期的に交換させていただきます。\\n20名様以上〜",
       "image": "https://murase-lab.github.io/banquet-service/images/ビュッフェ料理.webp",
@@ -55,7 +55,7 @@ var CUISINE_DATA_FALLBACK = {
     {
       "id": "bento_banquet",
       "label": "弁当宴会",
-      "price": 4200,
+      "price": 4000,
       "note": "開宴前に全品提供",
       "description": "開宴前デザート以外は全て最初にお出しいたします。",
       "image": "https://murase-lab.github.io/banquet-service/images/弁当宴会.webp",
@@ -68,7 +68,7 @@ var CUISINE_DATA_FALLBACK = {
     {
       "id": "warigo",
       "label": "割子弁当",
-      "price": 2500,
+      "price": 3000,
       "note": "会議後の昼食・持ち帰り可",
       "description": "主に会議終了後のご昼食としてお弁当をご利用いただいております。また、お持ち帰り用弁当としてもご用意できます。（料金相談要）",
       "image": "https://murase-lab.github.io/banquet-service/images/割子弁当.webp",
@@ -95,7 +95,7 @@ var CUISINE_DATA_FALLBACK = {
   "freeDrink": {
     "price": 2800,
     "duration": "110分",
-    "description": "ビール・ノンアルコールビール・日本酒・焼酎（麦・芋）・ウィスキー・梅酒・ウーロン茶・オレンジジュース",
+    "description": "ビール・ノンアルコールビール・日本酒・焼酎（麦・芋）・ウィスキー・梅酒・レモンサワー・ウーロン茶・オレンジジュース",
     "image": "https://i.ibb.co/hFR5Cqy4/image0-1.png"
   }
 };
@@ -233,35 +233,35 @@ var CONFIG_FALLBACK = {
     {
       "id": "kaiseki",
       "label": "会席料理",
-      "price": 5200,
+      "price": 5700,
       "note": "コース料理・個別提供",
       "venueIncluded": true
     },
     {
       "id": "sitting",
       "label": "シッティング（卓盛）",
-      "price": 4700,
+      "price": 5200,
       "note": "大皿盛り・スタッフ取り分け",
       "venueIncluded": true
     },
     {
       "id": "buffet",
       "label": "ビュッフェ料理（立食・着席）",
-      "price": 4700,
+      "price": 5200,
       "note": "20名様以上〜",
       "venueIncluded": true
     },
     {
       "id": "bento_banquet",
       "label": "弁当宴会",
-      "price": 4200,
+      "price": 4000,
       "note": "開宴前に全品提供",
       "venueIncluded": true
     },
     {
       "id": "warigo",
       "label": "割子弁当",
-      "price": 2500,
+      "price": 3000,
       "note": "会議後の昼食・持ち帰り可",
       "venueIncluded": false
     },
