@@ -177,6 +177,14 @@ function seedTexts() {
       ""
     ],
     [
+      "index.hero.cta_3",
+      "index",
+      "hero",
+      "ヒーロー：3つ目のボタン文言",
+      "メールで問い合わせる",
+      ""
+    ],
+    [
       "index.hero.lead",
       "index",
       "hero",
