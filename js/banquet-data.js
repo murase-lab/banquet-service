@@ -29,7 +29,8 @@ var CUISINE_DATA_FALLBACK = {
       "badgeColor": "primary",
       "sortOrder": 1,
       "active": "true",
-      "venueIncluded": "true"
+      "venueIncluded": "true",
+      "courses": []
     },
     {
       "id": "sitting",
@@ -42,7 +43,8 @@ var CUISINE_DATA_FALLBACK = {
       "badgeColor": "accent-gold",
       "sortOrder": 2,
       "active": "true",
-      "venueIncluded": "true"
+      "venueIncluded": "true",
+      "courses": []
     },
     {
       "id": "buffet",
@@ -55,7 +57,8 @@ var CUISINE_DATA_FALLBACK = {
       "badgeColor": "gray-800",
       "sortOrder": 3,
       "active": "true",
-      "venueIncluded": "true"
+      "venueIncluded": "true",
+      "courses": []
     },
     {
       "id": "bento_banquet",
@@ -68,7 +71,8 @@ var CUISINE_DATA_FALLBACK = {
       "badgeColor": "primary",
       "sortOrder": 4,
       "active": "true",
-      "venueIncluded": "true"
+      "venueIncluded": "true",
+      "courses": []
     },
     {
       "id": "warigo",
@@ -81,7 +85,8 @@ var CUISINE_DATA_FALLBACK = {
       "badgeColor": "accent-gold",
       "sortOrder": 5,
       "active": "true",
-      "venueIncluded": ""
+      "venueIncluded": "",
+      "courses": []
     },
     {
       "id": "wedding",
@@ -94,7 +99,8 @@ var CUISINE_DATA_FALLBACK = {
       "badgeColor": "accent-gold",
       "sortOrder": 6,
       "active": "true",
-      "venueIncluded": "true"
+      "venueIncluded": "true",
+      "courses": []
     }
   ],
   "freeDrink": {
@@ -240,42 +246,48 @@ var CONFIG_FALLBACK = {
       "label": "会席料理",
       "price": 5700,
       "note": "コース料理・個別提供",
-      "venueIncluded": true
+      "venueIncluded": true,
+      "courses": []
     },
     {
       "id": "sitting",
       "label": "シッティング（卓盛）",
       "price": 5200,
       "note": "大皿盛り・スタッフ取り分け",
-      "venueIncluded": true
+      "venueIncluded": true,
+      "courses": []
     },
     {
       "id": "buffet",
       "label": "ビュッフェ料理（立食・着席）",
       "price": 5200,
       "note": "20名様以上〜",
-      "venueIncluded": true
+      "venueIncluded": true,
+      "courses": []
     },
     {
       "id": "bento_banquet",
       "label": "弁当宴会",
       "price": 4000,
       "note": "開宴前に全品提供",
-      "venueIncluded": true
+      "venueIncluded": true,
+      "courses": []
     },
     {
       "id": "warigo",
       "label": "割子弁当",
       "price": 3000,
       "note": "会議後の昼食・持ち帰り可",
-      "venueIncluded": false
+      "venueIncluded": false,
+      "courses": []
     },
     {
       "id": "wedding",
       "label": "披露宴のお料理",
       "price": 10000,
       "note": "披露宴・ウェディング向け",
-      "venueIncluded": true
+      "venueIncluded": true,
+      "courses": []
     }
   ],
   "free_drink": {
