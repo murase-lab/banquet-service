@@ -7,6 +7,11 @@
 // ★ Google Apps Script のデプロイURL をここに設定してください
 var BANQUET_API_URL = 'https://script.google.com/macros/s/AKfycby7DhoPLNFoEmqs4AtwjRpaTkWntYGjSgGySCtcearcD0mPA79yqDcxBrsxObe_aZkV/exec';
 
+// ★ お問い合わせフォームの送信先（GAS の doPost）。
+//   データ配信用（上の BANQUET_API_URL＝古いバージョン固定）とは別のデプロイで、
+//   doPost を含む最新コードが入っている（管理画面と同じデプロイ）。
+var BANQUET_INQUIRY_URL = 'https://script.google.com/macros/s/AKfycbzCwjy06os_gvbIRYfe6xY2GMdcaluBgWsNd8iOP-fW3T5B1IGvlRNuVjcDaB7ZAPfy/exec';
+
 // ===================================================
 // ★ 料理ページ用フォールバックデータ
 // ※ GitHub Actions で毎朝自動更新されます

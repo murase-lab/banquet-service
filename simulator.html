@@ -1127,12 +1127,13 @@ function handleSubmit(e) {
     }
   };
 
-  if (typeof BANQUET_API_URL === 'undefined' || !BANQUET_API_URL) { finish(false); return false; }
+  var inquiryUrl = (typeof BANQUET_INQUIRY_URL !== 'undefined' && BANQUET_INQUIRY_URL) || '';
+  if (!inquiryUrl) { finish(false); return false; }
 
   // GAS はプリフライト（OPTIONS）に応答しないため Content-Type を付けずに送る（text/plain 扱い）
   var ctrl = window.AbortController ? new AbortController() : null;
   var timer = setTimeout(function() { if (ctrl) ctrl.abort(); }, 20000);
-  fetch(BANQUET_API_URL, { method: 'POST', body: JSON.stringify(payload), signal: ctrl ? ctrl.signal : undefined })
+  fetch(inquiryUrl, { method: 'POST', body: JSON.stringify(payload), signal: ctrl ? ctrl.signal : undefined })
     .then(function(res) { return res.json(); })
     .then(function(r) { clearTimeout(timer); finish(!!(r && r.ok), r && r.field); })
     .catch(function() { clearTimeout(timer); finish(false); });
