@@ -1127,8 +1127,9 @@ function handleSubmit(e) {
     }
   };
 
-  var inquiryUrl = (typeof BANQUET_INQUIRY_URL !== 'undefined' && BANQUET_INQUIRY_URL) || '';
-  if (!inquiryUrl) { finish(false); return false; }
+  // banquet-data.js が古い版でキャッシュされていても送れるよう、既定値もここに持つ
+  var inquiryUrl = (typeof BANQUET_INQUIRY_URL !== 'undefined' && BANQUET_INQUIRY_URL)
+    || 'https://script.google.com/macros/s/AKfycbzCwjy06os_gvbIRYfe6xY2GMdcaluBgWsNd8iOP-fW3T5B1IGvlRNuVjcDaB7ZAPfy/exec';
 
   // GAS はプリフライト（OPTIONS）に応答しないため Content-Type を付けずに送る（text/plain 扱い）
   var ctrl = window.AbortController ? new AbortController() : null;
