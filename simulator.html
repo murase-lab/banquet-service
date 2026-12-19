@@ -399,15 +399,29 @@ body { font-family: 'Noto Sans JP', sans-serif; }
         <textarea id="inquiry-body" class="w-full rounded-lg border-slate-300 focus:ring-primary focus:border-primary px-4 py-3 bg-primary/5" rows="10"></textarea>
         <p class="text-xs text-slate-400 mt-1">※自動入力されています。自由に追記・変更いただけます。</p>
       </div>
+      <!-- ボット対策（人には見えない欄。入力があれば破棄される） -->
+      <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden">
+        <label>この欄は空のままにしてください<input id="inq-hp" type="text" tabindex="-1" autocomplete="off"/></label>
+      </div>
       <div class="flex items-center gap-3">
         <input class="h-5 w-5 rounded border-gray-300 text-primary focus:ring-primary" id="privacy" type="checkbox" required/>
-        <label class="text-sm" for="privacy">プライバシーポリシーに同意する</label>
+        <label class="text-sm" for="privacy"><a href="privacy.html" target="_blank" rel="noopener" class="text-primary underline">プライバシーポリシー</a>に同意する</label>
       </div>
+      <div id="inquiry-error" class="hidden rounded-xl border-2 border-red-200 bg-red-50 p-5 text-sm leading-relaxed text-slate-700" role="alert"></div>
       <div class="flex gap-4 pt-4">
         <button type="button" onclick="hideInquiry()" class="flex-1 border-2 border-primary text-primary font-bold py-4 rounded-xl hover:bg-primary/5">戻る</button>
-        <button type="submit" class="flex-1 bg-primary text-white font-bold py-4 rounded-xl shadow-lg hover:bg-primary/90">送信する</button>
+        <button type="submit" id="inquiry-submit" class="flex-1 bg-primary text-white font-bold py-4 rounded-xl shadow-lg hover:bg-primary/90 disabled:opacity-60 disabled:cursor-wait">送信する</button>
       </div>
     </form>
+
+    <!-- 送信完了 -->
+    <div id="inquiry-done" class="hidden text-center py-10">
+      <div class="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-accent-gold/15 text-accent-gold text-3xl">✓</div>
+      <h3 class="text-xl font-bold mb-4">お問い合わせを受け付けました</h3>
+      <p class="text-sm text-slate-600 leading-relaxed mb-2">内容を確認のうえ、担当者よりご連絡いたします。</p>
+      <p class="text-sm text-slate-600 leading-relaxed mb-8">お急ぎの場合はお電話でお問い合わせください。<br><a href="tel:058-212-3277" class="font-bold text-primary text-lg"><!--T:facility.tel-->058-212-3277<!--/T--></a><br><span class="text-xs text-slate-500"><!--T:common.footer.hours-->受付時間：9時〜18時<!--/T--></span></p>
+      <button type="button" onclick="hideInquiry()" class="border-2 border-primary text-primary font-bold py-3 px-12 rounded-xl hover:bg-primary/5">閉じる</button>
+    </div>
   </div>
 </div>
 
@@ -1063,6 +1077,11 @@ function openInquiry() {
   text += '上記内容でのお見積りをお願いいたします。\n';
 
   document.getElementById('inquiry-body').value = text;
+  // 送信完了後に開き直した場合はフォームに戻す
+  document.getElementById('inquiry-form').classList.remove('hidden');
+  document.getElementById('inquiry-done').classList.add('hidden');
+  document.getElementById('inquiry-error').classList.add('hidden');
+  window.inquiryOpenedAt = Date.now();
   document.getElementById('inquiry-modal').style.display = 'flex';
   document.body.style.overflow = 'hidden';
 }
@@ -1075,29 +1094,98 @@ function hideInquiry() {
 function handleSubmit(e) {
   e.preventDefault();
 
-  // 入力欄の値をメール本文に載せる（フォームの値は mailto の body に入れないと届かない）
-  var fields = [
-    { label: '会社名 / 団体名', id: 'inq-company' },
-    { label: 'ご担当者名', id: 'inq-name' },
-    { label: 'メールアドレス', id: 'inq-email' },
-    { label: '電話番号', id: 'inq-tel' },
-    { label: 'ご希望日時', id: 'inq-date' },
-    { label: 'ご利用目的', id: 'inq-purpose' }
-  ];
+  var val = function(id) { var el = document.getElementById(id); return el && el.value ? el.value.trim() : ''; };
+  var payload = {
+    source: 'simulator',
+    company: val('inq-company'),
+    name: val('inq-name'),
+    email: val('inq-email'),
+    tel: val('inq-tel'),
+    date: val('inq-date'),
+    purpose: val('inq-purpose'),
+    message: document.getElementById('inquiry-body').value,
+    hp: val('inq-hp'),
+    elapsed: window.inquiryOpenedAt ? Date.now() - window.inquiryOpenedAt : null
+  };
 
-  var text = '【お客様情報】\n';
-  text += '──────────────────────\n';
-  fields.forEach(function(f) {
-    var el = document.getElementById(f.id);
-    var val = el && el.value ? el.value.trim() : '';
-    text += '■ ' + f.label + ': ' + (val || '（未記入）') + '\n';
-  });
-  text += '──────────────────────\n\n';
-  text += document.getElementById('inquiry-body').value;
+  var btn = document.getElementById('inquiry-submit');
+  var errBox = document.getElementById('inquiry-error');
+  errBox.classList.add('hidden');
+  btn.disabled = true;
+  btn.textContent = '送信中…';
 
-  var mailtoLink = 'mailto:bs-service@vesta.ocn.ne.jp?subject=' + encodeURIComponent('【HP】料金シミュレーターからのお問い合わせ') + '&body=' + encodeURIComponent(text);
-  window.location.href = mailtoLink;
+  var finish = function(ok, field) {
+    btn.disabled = false;
+    btn.textContent = '送信する';
+    if (ok) {
+      document.getElementById('inquiry-form').classList.add('hidden');
+      document.getElementById('inquiry-done').classList.remove('hidden');
+      document.getElementById('inquiry-form').reset();
+      document.getElementById('inquiry-modal').scrollTop = 0;
+    } else {
+      showInquiryError(payload, field);
+    }
+  };
+
+  if (typeof BANQUET_API_URL === 'undefined' || !BANQUET_API_URL) { finish(false); return false; }
+
+  // GAS はプリフライト（OPTIONS）に応答しないため Content-Type を付けずに送る（text/plain 扱い）
+  var ctrl = window.AbortController ? new AbortController() : null;
+  var timer = setTimeout(function() { if (ctrl) ctrl.abort(); }, 20000);
+  fetch(BANQUET_API_URL, { method: 'POST', body: JSON.stringify(payload), signal: ctrl ? ctrl.signal : undefined })
+    .then(function(res) { return res.json(); })
+    .then(function(r) { clearTimeout(timer); finish(!!(r && r.ok), r && r.field); })
+    .catch(function() { clearTimeout(timer); finish(false); });
   return false;
+}
+
+// 送信できなかったとき：入力内容は残したまま、電話・メールでの連絡方法を案内する
+function showInquiryError(payload, field) {
+  var box = document.getElementById('inquiry-error');
+  var fieldMsg = { name: 'ご担当者名をご確認ください。', email: 'メールアドレスの形式をご確認ください。', contact: 'メールアドレスか電話番号をご記入ください。' };
+  box.innerHTML = '';
+  var p = function(text, cls) { var el = document.createElement('p'); el.textContent = text; if (cls) el.className = cls; box.appendChild(el); return el; };
+
+  if (field && fieldMsg[field]) {
+    p('送信できませんでした。' + fieldMsg[field], 'font-bold text-red-700');
+  } else {
+    p('申し訳ございません。送信できませんでした。', 'font-bold text-red-700 mb-2');
+    p('お手数ですが、お電話またはメールでお問い合わせください（ご入力内容は消えていません）。', 'mb-3');
+    var tel = document.createElement('p');
+    tel.className = 'mb-1';
+    tel.innerHTML = '電話：<a href="tel:058-212-3277" class="font-bold text-primary underline">058-212-3277</a>（受付 9時〜18時）';
+    box.appendChild(tel);
+    var mail = document.createElement('p');
+    mail.className = 'mb-3';
+    mail.innerHTML = 'メール：<a href="mailto:bs-service@vesta.ocn.ne.jp" class="font-bold text-primary underline break-all">bs-service@vesta.ocn.ne.jp</a>';
+    box.appendChild(mail);
+
+    var text = '【お客様情報】\n'
+      + '■ 会社名 / 団体名: ' + (payload.company || '（未記入）') + '\n'
+      + '■ ご担当者名: ' + (payload.name || '（未記入）') + '\n'
+      + '■ メールアドレス: ' + (payload.email || '（未記入）') + '\n'
+      + '■ 電話番号: ' + (payload.tel || '（未記入）') + '\n'
+      + '■ ご希望日時: ' + (payload.date || '（未記入）') + '\n'
+      + '■ ご利用目的: ' + (payload.purpose || '（未記入）') + '\n\n'
+      + payload.message;
+    var copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'bg-accent-gold text-white font-bold py-2 px-5 rounded-lg text-sm';
+    copyBtn.textContent = 'お問い合わせ内容をコピー';
+    copyBtn.onclick = function() {
+      var done = function() { copyBtn.textContent = 'コピーしました ✓'; };
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(done, function() {});
+      } else {
+        var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); done(); } catch (err) {}
+        document.body.removeChild(ta);
+      }
+    };
+    box.appendChild(copyBtn);
+  }
+  box.classList.remove('hidden');
+  box.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
 // ===================================================

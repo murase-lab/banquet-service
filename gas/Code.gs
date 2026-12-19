@@ -941,3 +941,186 @@ function migrateImagesToWebp() {
 // ===================================================================
 // ▲▲▲ 管理画面（編集UI）＋書き込み層  ここまで追記 ▲▲▲
 // ===================================================================
+
+// ===================================================================
+// ▼▼▼ お問い合わせ受付（doPost）  ここから ▼▼▼
+// ===================================================================
+// サイトのフォーム（料金シミュレーター等）から fetch POST で受け取り、
+//   1) 「問い合わせ」シートに記録（先に記録するので、メールが届かなくても取りこぼさない）
+//   2) INQUIRY_TO にメール送信（返信先=お客様のアドレス）
+// を行う。お客様への自動返信はしない（第三者アドレスへの踏み台化を防ぐため）。
+//
+// 静的サイトからは Content-Type を付けずに JSON 文字列を送る（text/plain 扱い＝
+// プリフライト不要）。必ず JSON を返すので、失敗時はサイト側が電話・アドレスを案内する。
+//
+// MailApp を初めて使うときは、エディタで testInquiryMail() を1回実行して権限を承認してから
+// 「デプロイを管理 → 新バージョン」で反映すること（承認前に反映すると既存APIも止まる恐れ）。
+
+var INQUIRY_TO = 'bs-service@vesta.ocn.ne.jp';
+var INQUIRY_SHEET = '問い合わせ';
+var INQUIRY_SENDER_NAME = 'バンケットサービス ホームページ';
+var INQUIRY_DAILY_MAIL_LIMIT = 100; // これを超えたら記録のみ（スパム集中時の暴走防止）
+var INQUIRY_MIN_FILL_MS = 3000;     // フォームを開いてから3秒未満の送信はボット扱い
+var INQUIRY_HEADERS = ['受付日時', '経路', '会社名・団体名', 'お名前', 'メール', '電話',
+  'ご希望日', 'ご利用目的', 'お問い合わせ内容', 'メール送信', '備考'];
+var INQUIRY_SOURCES = { simulator: '料金シミュレーター', contact: 'お問い合わせフォーム' };
+
+function doPost(e) {
+  try {
+    var data = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    return createJsonResponse(handleInquiry_(data));
+  } catch (err) {
+    console.error('doPost error: ' + (err && err.stack || err));
+    return createJsonResponse({ ok: false, error: 'server_error' });
+  }
+}
+
+function handleInquiry_(data) {
+  // ボット判定は「成功したふり」をして何もしない（判定方法をボットに教えない）
+  if (data.hp) return { ok: true };
+  if (typeof data.elapsed === 'number' && data.elapsed < INQUIRY_MIN_FILL_MS) return { ok: true };
+
+  var f = {
+    source:  INQUIRY_SOURCES[data.source] ? data.source : 'contact',
+    company: cleanLine_(data.company, 200),
+    name:    cleanLine_(data.name, 100),
+    email:   cleanLine_(data.email, 254),
+    tel:     cleanLine_(data.tel, 30),
+    date:    cleanLine_(data.date, 30),
+    purpose: cleanLine_(data.purpose, 50),
+    message: cleanText_(data.message, 5000)
+  };
+
+  if (!f.name) return { ok: false, error: 'invalid', field: 'name' };
+  if (!f.email && !f.tel) return { ok: false, error: 'invalid', field: 'contact' };
+  if (f.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) {
+    return { ok: false, error: 'invalid', field: 'email' };
+  }
+
+  var note = '';
+  var urlCount = (f.message.match(/https?:\/\//gi) || []).length;
+  var spamSuspect = urlCount >= 3;
+  if (spamSuspect) note = 'スパム疑い（URL ' + urlCount + '件）のためメール未送信';
+
+  var receivedAt = Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy/MM/dd HH:mm:ss');
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+
+  // 1) 記録（先に行う）
+  var rowIndex = withLock_(function () {
+    var sheet = getOrCreateInquirySheet_(ss);
+    sheet.appendRow([receivedAt, INQUIRY_SOURCES[f.source], f.company, f.name, f.email, f.tel,
+      f.date, f.purpose, f.message, spamSuspect ? '未送信' : '送信中', note].map(sheetSafe_));
+    return sheet.getLastRow();
+  });
+
+  if (spamSuspect) return { ok: true };
+
+  // 2) メール送信
+  var status = '送信済み';
+  var mailed = false;
+  try {
+    if (!takeDailyMailSlot_()) {
+      status = '未送信';
+      note = '1日の送信上限（' + INQUIRY_DAILY_MAIL_LIMIT + '件）超過のため記録のみ';
+    } else {
+      sendInquiryMail_(f, receivedAt);
+      mailed = true;
+    }
+  } catch (err) {
+    status = '送信失敗';
+    note = String(err && err.message || err).slice(0, 300);
+    console.error('inquiry mail failed: ' + note);
+  }
+
+  var sheet = ss.getSheetByName(INQUIRY_SHEET);
+  sheet.getRange(rowIndex, 10, 1, 2).setValues([[status, sheetSafe_(note)]]);
+
+  // 届いていないのに「送信しました」と出さない（お客様に電話・アドレスを案内させる）
+  return mailed ? { ok: true } : { ok: false, error: 'mail_failed' };
+}
+
+function sendInquiryMail_(f, receivedAt) {
+  var label = INQUIRY_SOURCES[f.source];
+  var who = f.company ? f.company + ' ' + f.name : f.name;
+  var lines = [
+    'ホームページの' + label + 'からお問い合わせがありました。',
+    '',
+    '──────────────────────',
+    '■ 受付日時　　: ' + receivedAt,
+    '■ 会社名・団体名: ' + (f.company || '（未記入）'),
+    '■ お名前　　　: ' + f.name,
+    '■ メール　　　: ' + (f.email || '（未記入）'),
+    '■ 電話番号　　: ' + (f.tel || '（未記入）'),
+    '■ ご希望日　　: ' + (f.date || '（未記入）'),
+    '■ ご利用目的　: ' + (f.purpose || '（未記入）'),
+    '──────────────────────',
+    '',
+    f.message || '（本文なし）',
+    '',
+    '──────────────────────',
+    f.email
+      ? 'このメールに「返信」すると、お客様（' + f.email + '）に届きます。'
+      : 'メールアドレスの記入がないため、お電話でご連絡ください。',
+    '※このメールはホームページから自動送信されています。'
+  ];
+  var opts = { name: INQUIRY_SENDER_NAME };
+  if (f.email) opts.replyTo = f.email;
+  MailApp.sendEmail(INQUIRY_TO, '【HP問い合わせ】' + label + '／' + who + ' 様', lines.join('\n'), opts);
+}
+
+function getOrCreateInquirySheet_(ss) {
+  var sheet = ss.getSheetByName(INQUIRY_SHEET);
+  if (!sheet) {
+    sheet = ss.insertSheet(INQUIRY_SHEET);
+    sheet.getRange(1, 1, 1, INQUIRY_HEADERS.length).setValues([INQUIRY_HEADERS]).setFontWeight('bold');
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+/** 当日の送信件数を数え、上限内なら1件分を確保して true */
+function takeDailyMailSlot_() {
+  if (MailApp.getRemainingDailyQuota() < 1) return false;
+  var props = PropertiesService.getScriptProperties();
+  var key = 'INQUIRY_MAIL_' + Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyyMMdd');
+  return withLock_(function () {
+    var n = Number(props.getProperty(key) || 0);
+    if (n >= INQUIRY_DAILY_MAIL_LIMIT) return false;
+    props.setProperty(key, String(n + 1));
+    return true;
+  });
+}
+
+/** 1行項目: 改行・制御文字を除去して長さを制限（件名・返信先へのヘッダ注入対策） */
+function cleanLine_(v, max) {
+  return String(v == null ? '' : v).replace(/[\u0000-\u001F\u007F]/g, ' ').trim().slice(0, max);
+}
+
+/** 複数行項目: 改行とタブ以外の制御文字を除去して長さを制限 */
+function cleanText_(v, max) {
+  return String(v == null ? '' : v).replace(/\r\n?/g, '\n')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim().slice(0, max);
+}
+
+/** シートの数式として解釈されないようにする（= + - @ で始まる値の先頭に ' を付ける） */
+function sheetSafe_(v) {
+  var s = String(v == null ? '' : v);
+  return /^[=+\-@]/.test(s) ? "'" + s : s;
+}
+
+/**
+ * 権限承認＋動作確認用。エディタから1回実行する。
+ * 実行したアカウント自身にテストメールを送る（お客様・クライアントには送らない）。
+ */
+function testInquiryMail() {
+  var me = Session.getEffectiveUser().getEmail();
+  MailApp.sendEmail(me, '【テスト】HP問い合わせメールの権限確認',
+    'お問い合わせフォーム用のメール送信権限が有効になりました。\n残り送信可能数（本日）: ' +
+    MailApp.getRemainingDailyQuota(), { name: INQUIRY_SENDER_NAME });
+  getOrCreateInquirySheet_(SpreadsheetApp.getActiveSpreadsheet());
+  Logger.log('テストメールを ' + me + ' に送信しました。「' + INQUIRY_SHEET + '」シートも用意済みです。');
+}
+
+// ===================================================================
+// ▲▲▲ お問い合わせ受付（doPost）  ここまで ▲▲▲
+// ===================================================================

@@ -30,7 +30,7 @@ function seedTexts() {
       "footer",
       "フッター：アクセス",
       "名鉄岐阜駅 徒歩1分 / JR岐阜駅 徒歩5分",
-      "全ページ共通（6ページで使用）"
+      "全ページ共通（7ページで使用）"
     ],
     [
       "common.footer.brand_main",
@@ -38,7 +38,7 @@ function seedTexts() {
       "footer",
       "フッター：施設名",
       "バンケットサービス",
-      "全ページ共通（6ページで使用）"
+      "全ページ共通（7ページで使用）"
     ],
     [
       "common.footer.brand_sub",
@@ -46,7 +46,7 @@ function seedTexts() {
       "footer",
       "フッター：施設名の上の小さい文字",
       "岐阜キャッスルイン",
-      "全ページ共通（6ページで使用）"
+      "全ページ共通（7ページで使用）"
     ],
     [
       "common.footer.copyright",
@@ -54,7 +54,7 @@ function seedTexts() {
       "footer",
       "フッター：コピーライト",
       "2024 有限会社バンケットサービス",
-      "全ページ共通（6ページで使用）"
+      "全ページ共通（7ページで使用）"
     ],
     [
       "common.footer.hours",
@@ -62,7 +62,7 @@ function seedTexts() {
       "footer",
       "フッター：受付時間",
       "受付時間：9時〜18時",
-      "全ページ共通（6ページで使用）"
+      "全ページ共通（8ページで使用）"
     ],
     [
       "common.header.brand_main",
@@ -70,7 +70,7 @@ function seedTexts() {
       "header",
       "ヘッダー：施設名",
       "バンケットサービス",
-      "全ページ共通（7ページで使用）"
+      "全ページ共通（8ページで使用）"
     ],
     [
       "common.header.brand_sub",
@@ -78,7 +78,7 @@ function seedTexts() {
       "header",
       "ヘッダー：施設名の上の小さい文字",
       "岐阜キャッスルイン",
-      "全ページ共通（7ページで使用）"
+      "全ページ共通（8ページで使用）"
     ],
     [
       "common.header.tel_label",
@@ -86,7 +86,7 @@ function seedTexts() {
       "header",
       "ヘッダー：電話番号の見出し",
       "ご予約・お問い合わせ",
-      "全ページ共通（7ページで使用）"
+      "全ページ共通（8ページで使用）"
     ],
     [
       "cuisine.cta.lead",
