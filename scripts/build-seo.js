@@ -22,7 +22,7 @@ const START = '<!-- SEO:AUTO:START — generated, do not edit by hand -->';
 const END = '<!-- SEO:AUTO:END -->';
 
 // ページ → HTMLファイル名（index は / を正規URLにする）
-const PAGES = ['index', 'cuisine', 'venue', 'pricing', 'simulator', 'party', 'access'];
+const PAGES = ['index', 'cuisine', 'venue', 'pricing', 'simulator', 'party', 'access', 'privacy', 'contact'];
 const JSONLD_PAGES = ['index', 'access']; // LocalBusinessを入れるページ
 
 // ─── 入力読み込み ───

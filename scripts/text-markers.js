@@ -15,7 +15,7 @@ const KEY_RE = /^[a-z0-9_]+(\.[a-z0-9_]+)+$/;
 const BR_RE = /<br\b[^>]*>/gi;
 
 // 対象ページ（build-seo.js の PAGES と揃える）
-const PAGES = ['index', 'cuisine', 'venue', 'pricing', 'simulator', 'party', 'access', 'privacy'];
+const PAGES = ['index', 'cuisine', 'venue', 'pricing', 'simulator', 'party', 'access', 'privacy', 'contact'];
 
 /** 文字位置 → 行番号（エラーメッセージ用） */
 function lineOf(html, index) {
