@@ -10,6 +10,13 @@ on:
   repository_dispatch:
     types: [resync]
 
+# 管理画面は文章・施設情報・SEOを保存するたびに自動で反映を起動する。
+# 同時に走ると後から push する側が失敗するので、1本ずつ順番に流す
+# （待っている間に新しい起動が来たら、古い待ちは捨てて最新の1本だけ走らせる）
+concurrency:
+  group: update-fallback-data
+  cancel-in-progress: false
+
 jobs:
   update-data:
     runs-on: ubuntu-latest

@@ -281,8 +281,14 @@ function sheetToObjects(ss, sheetName) {
         value = Utilities.formatDate(value, 'Asia/Tokyo', 'yyyy/MM/dd');
       }
 
+      // TRUE/FALSE はシート上では真偽値になる。String(false || '') だと空文字になり、
+      // 「active が FALSE なら非表示」の判定をすり抜けて隠したプランが出続けていた
+      if (value === true) value = 'TRUE';
+      else if (value === false) value = 'FALSE';
+      else if (value === 0) value = '0';
       row[key] = String(value || '');
-      if (row[key]) hasData = true;
+      // チェックボックスだけ（FALSE/0）の行は、これまでどおり空行として読み飛ばす
+      if (row[key] && row[key] !== 'FALSE' && row[key] !== '0') hasData = true;
     }
 
     if (hasData) result.push(row);
@@ -432,105 +438,113 @@ var GITHUB_REPO = 'murase-lab/banquet-service';
  * 列の readOnly: true なら編集フォームで入力不可（構造側が決める値をスタッフに触らせない）
  */
 var SHEET_SCHEMA = {
+  // 管理画面の表示用:
+  //   シート label = 画面の見出し／ title・help = 入力欄の日本語名と説明
+  //   advanced: true = 「その他の設定」に折りたたむ（ふだん触らない項目）
+  //   reflect: 'now'（保存→再読み込みで即反映） / 'build'（GitHub Actions で1〜2分）
   '料理プラン': {
-    label: 'お料理プラン', key: 'id', singleRow: false, reindex: true,
+    label: 'お料理の価格・内容', itemName: 'お料理', key: 'id', singleRow: false, reindex: true, reflect: 'now',
     columns: [
-      { name: 'id',           type: 'id' },
-      { name: 'label',        type: 'text' },
-      { name: 'price',        type: 'number' },
-      { name: 'note',         type: 'text' },
-      { name: 'description',  type: 'textarea' },
-      { name: 'image',        type: 'image' },
-      { name: 'badgeText',    type: 'text' },
-      { name: 'badgeColor',   type: 'select', options: ['primary', 'accent-gold', 'gray-800'] },
-      { name: 'sortOrder',    type: 'number' },
-      { name: 'active',       type: 'bool' },
-      { name: 'venueIncluded', type: 'bool' }
-    ]
-  },
-  'フリードリンク': {
-    label: 'フリードリンク', key: null, singleRow: true, reindex: false,
-    columns: [
-      { name: 'price',       type: 'number' },
-      { name: 'duration',    type: 'text' },
-      { name: 'description', type: 'textarea' },
-      { name: 'image',       type: 'image' }
+      { name: 'id',           type: 'id',       title: '管理用ID', advanced: true },
+      { name: 'label',        type: 'text',     title: 'お料理の名前' },
+      { name: 'price',        type: 'number',   title: '価格（お一人さま・税込）', help: 'コースを登録しているお料理は、コースのいちばん安い価格が自動で表示されます。' },
+      { name: 'note',         type: 'text',     title: 'ひとこと説明', help: '名前の下に小さく出る一文です。' },
+      { name: 'description',  type: 'textarea', title: 'くわしい説明（お料理ページ）' },
+      { name: 'image',        type: 'image',    title: '写真' },
+      { name: 'active',       type: 'bool',     title: 'ホームページに表示する' },
+      { name: 'venueIncluded', type: 'bool',    title: '会場費込みのプラン', advanced: true, help: 'オンにすると、このお料理を選んだときシミュレーターで会場費が無料になります。' },
+      { name: 'badgeText',    type: 'text',     title: '写真の上のラベル', advanced: true },
+      { name: 'badgeColor',   type: 'select',   title: 'ラベルの色', advanced: true, options: ['primary', 'accent-gold', 'gray-800'], optionLabels: ['紺', '金', '濃いグレー'] },
+      { name: 'sortOrder',    type: 'number',   title: '表示する順番', advanced: true }
     ]
   },
   'コース': {
-    label: '料理コース', key: 'id', singleRow: false, reindex: true,
+    label: 'お料理のコース', itemName: 'コース', key: 'id', singleRow: false, reindex: true, reflect: 'now',
     columns: [
-      { name: 'id',          type: 'id' },
-      { name: 'categoryId',  type: 'select', optionsSource: 'foodplans' },
-      { name: 'label',       type: 'text' },
-      { name: 'price',       type: 'number' },
-      { name: 'images',      type: 'image-list' },
-      { name: 'description', type: 'textarea' },
-      { name: 'sortOrder',   type: 'number' },
-      { name: 'active',      type: 'bool' }
+      { name: 'id',          type: 'id',         title: '管理用ID', advanced: true },
+      { name: 'categoryId',  type: 'select',     title: 'どのお料理のコースか', optionsSource: 'foodplans' },
+      { name: 'label',       type: 'text',       title: 'コースの名前', help: '例：5,200円コース' },
+      { name: 'price',       type: 'number',     title: '価格（お一人さま・税込）' },
+      { name: 'images',      type: 'image-list', title: '写真（何枚でも）' },
+      { name: 'description', type: 'textarea',   title: 'コースの内容' },
+      { name: 'active',      type: 'bool',       title: 'ホームページに表示する' },
+      { name: 'sortOrder',   type: 'number',     title: '表示する順番', advanced: true }
+    ]
+  },
+  'フリードリンク': {
+    label: 'フリードリンク', itemName: 'フリードリンク', key: null, singleRow: true, reindex: false, reflect: 'now',
+    columns: [
+      { name: 'price',       type: 'number',   title: '料金（お一人さま・税込）' },
+      { name: 'duration',    type: 'text',     title: '時間', help: '例：110分' },
+      { name: 'description', type: 'textarea', title: '飲み物の内容' },
+      { name: 'image',       type: 'image',    title: '写真' }
     ]
   },
   '会場': {
-    label: '会場', key: 'id', singleRow: false, reindex: true,
+    label: '会場と会場費', itemName: '会場', key: 'id', singleRow: false, reindex: true, reflect: 'now',
     columns: [
-      { name: 'id',        type: 'id' },
-      { name: 'label',     type: 'text' },
-      { name: 'area',      type: 'text' },
-      { name: 'base',      type: 'number' },
-      { name: 'extra',     type: 'number' },
-      { name: 'floor',     type: 'text' },
-      { name: 'layouts',   type: 'json-object' },
-      { name: 'foodPlans', type: 'json-array' },
-      { name: 'sortOrder', type: 'number' }
+      { name: 'id',        type: 'id',          title: '管理用ID', advanced: true },
+      { name: 'label',     type: 'text',        title: '会場の名前' },
+      { name: 'area',      type: 'text',        title: '広さ', help: '例：102㎡（30坪）' },
+      { name: 'floor',     type: 'text',        title: '階', help: '例：2F' },
+      { name: 'base',      type: 'number',      title: '会場費（税込）' },
+      { name: 'extra',     type: 'number',      title: '延長料金（税込）' },
+      { name: 'layouts',   type: 'json-object', title: 'レイアウト別の人数' },
+      { name: 'foodPlans', type: 'json-array',  title: 'この会場で選べるお料理', help: 'ひとつも選ばないと、すべてのお料理が選べます。' },
+      { name: 'sortOrder', type: 'number',      title: '表示する順番', advanced: true }
     ]
   },
   '備品': {
-    label: '備品', key: 'id', singleRow: false, reindex: true,
+    label: '備品の料金', itemName: '備品', key: 'id', singleRow: false, reindex: true, reflect: 'now',
     columns: [
-      { name: 'id',        type: 'id' },
-      { name: 'label',     type: 'text' },
-      { name: 'price',     type: 'number' },
-      { name: 'sortOrder', type: 'number' }
+      { name: 'id',        type: 'id',     title: '管理用ID', advanced: true },
+      { name: 'label',     type: 'text',   title: '備品の名前' },
+      { name: 'price',     type: 'number', title: '料金（税込）' },
+      { name: 'sortOrder', type: 'number', title: '表示する順番', advanced: true }
     ]
   },
   '飲物': {
-    label: '飲物', key: 'id', singleRow: false, reindex: true,
+    label: 'お飲み物（単品）の料金', itemName: 'お飲み物', key: 'id', singleRow: false, reindex: true, reflect: 'now',
     columns: [
-      { name: 'id',        type: 'id' },
-      { name: 'label',     type: 'text' },
-      { name: 'price',     type: 'number' },
-      { name: 'sortOrder', type: 'number' }
+      { name: 'id',        type: 'id',     title: '管理用ID', advanced: true },
+      { name: 'label',     type: 'text',   title: 'お飲み物の名前' },
+      { name: 'price',     type: 'number', title: '料金（税込）' },
+      { name: 'sortOrder', type: 'number', title: '表示する順番', advanced: true }
     ]
   },
   '設定': {
-    label: '施設情報', key: 'key', singleRow: false, reindex: false, keyValue: true,
+    label: '住所・電話番号など', itemName: '施設情報', key: 'key', singleRow: false, reindex: false, keyValue: true, reflect: 'build',
+    keyLabels: {
+      facility_name: '施設名', facility_company: '会社名', facility_address: '住所',
+      facility_tel: '電話番号', facility_fax: 'FAX番号'
+    },
     columns: [
-      { name: 'key',   type: 'text' },
-      { name: 'value', type: 'text' }
+      { name: 'key',   type: 'text', title: '項目', readOnly: true },
+      { name: 'value', type: 'text', title: '内容' }
     ]
   },
   '文面': {
-    label: 'ページ文面', key: 'key', singleRow: false, reindex: false,
+    label: 'ページの文章', itemName: '文章', key: 'key', singleRow: false, reindex: false, reflect: 'build',
     editOnly: true, groupBy: 'page',
     columns: [
       // key は id 型にしない。id 型の検証は英数字と _ のみを許すが、
       // 文面のキーは page.section.element というドット区切りのため必ず弾かれる
-      { name: 'key',     type: 'text',     readOnly: true },
-      { name: 'page',    type: 'text',     readOnly: true },
-      { name: 'section', type: 'text',     readOnly: true },
-      { name: 'label',   type: 'text',     readOnly: true },
-      { name: 'value',   type: 'textarea' },
-      { name: 'note',    type: 'text',     readOnly: true }
+      { name: 'key',     type: 'text',     title: '管理用キー', readOnly: true, advanced: true },
+      { name: 'page',    type: 'text',     title: 'ページ', readOnly: true, advanced: true },
+      { name: 'section', type: 'text',     title: '場所', readOnly: true, advanced: true },
+      { name: 'label',   type: 'text',     title: '項目', readOnly: true, advanced: true },
+      { name: 'value',   type: 'textarea', title: '文章', help: '普通の文章だけを入れてください。改行はそのままホームページに出ます。' },
+      { name: 'note',    type: 'text',     title: 'メモ', readOnly: true, advanced: true }
     ]
   },
   'SEO': {
-    label: 'SEO', key: 'page', singleRow: false, reindex: false,
+    label: '検索結果の表示（SEO）', itemName: 'ページ', key: 'page', singleRow: false, reindex: false, reflect: 'build', expert: true,
     columns: [
-      { name: 'page',        type: 'text' },
-      { name: 'title',       type: 'text' },
-      { name: 'description', type: 'textarea' },
-      { name: 'ogImage',     type: 'image' },
-      { name: 'noindex',     type: 'bool' }
+      { name: 'page',        type: 'text',     title: 'ページ', readOnly: true },
+      { name: 'title',       type: 'text',     title: '検索結果に出るページ名' },
+      { name: 'description', type: 'textarea', title: '検索結果に出る説明文' },
+      { name: 'ogImage',     type: 'image',    title: 'LINEなどで共有したときの画像' },
+      { name: 'noindex',     type: 'bool',     title: '検索結果に出さない', advanced: true }
     ]
   }
 };
@@ -670,6 +684,8 @@ function normalizeRow_(sheetName, sheet, rowObj) {
         if (isNaN(n)) throw new Error(h + ' は数値で入力してください: ' + v);
         return n;
       case 'bool':
+        // 空欄は空欄のまま（サイトは active が空なら「表示」扱い。FALSE にすると消えてしまう）
+        if (v === '' || v == null) return '';
         return (v === true || String(v).toUpperCase() === 'TRUE') ? 'TRUE' : 'FALSE';
       case 'image':
         return normalizeImageInput_(v);
@@ -685,6 +701,230 @@ function normalizeRow_(sheetName, sheet, rowObj) {
       default:
         return v == null ? '' : String(v);
     }
+  });
+}
+
+// ── 変更履歴・元に戻す ──────────────────────────
+// 管理画面からの保存・追加・削除・並び替えを「変更履歴」シートに1件ずつ残す。
+// 管理画面のホームの「最近の変更」と、保存後の「元に戻す」はこの記録を使う。
+// before/after は sheetToObjects と同じ形（全部文字列）の行オブジェクトを JSON で持つ。
+var HISTORY_SHEET = '変更履歴';
+var HISTORY_HEADERS = ['id', 'at', 'sheet', 'key', 'action', 'summary', 'before', 'after', 'undone'];
+var HISTORY_MAX_ROWS = 500;          // これを超えたら古いものから消す
+var REORDER_MERGE_MS = 10 * 60 * 1000; // 10分以内の並び替えは1件にまとめる
+
+function historySheet_(ss) {
+  var sh = ss.getSheetByName(HISTORY_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(HISTORY_SHEET);
+    sh.getRange(1, 1, 1, HISTORY_HEADERS.length).setValues([HISTORY_HEADERS]);
+  }
+  return sh;
+}
+
+function rowLabel_(sheetName, row) {
+  var sc = SHEET_SCHEMA[sheetName] || {};
+  row = row || {};
+  if (sc.keyValue) return (sc.keyLabels && sc.keyLabels[row.key]) || row.key || '';
+  if (sheetName === 'SEO') return row.page || '';
+  return row.label || row[sc.key] || '';
+}
+
+function shortTitle_(col) {
+  return String(col.title || col.name).replace(/（.*?）/g, '');
+}
+
+function fmtVal_(col, v) {
+  if (col.type === 'number') {
+    var n = Number(String(v).replace(/[,¥\s]/g, ''));
+    return (v === '' || isNaN(n)) ? '（空）' : '¥' + n.toLocaleString('ja-JP');
+  }
+  var t = String(v == null ? '' : v).replace(/\s+/g, ' ');
+  if (!t) return '（空）';
+  return t.length > 24 ? t.slice(0, 24) + '…' : t;
+}
+
+function isTrue_(v) { return String(v).toUpperCase() === 'TRUE'; }
+
+/** 変更内容を、管理画面に出す日本語の一文にする */
+function summarizeChange_(sheetName, action, before, after) {
+  var sc = SHEET_SCHEMA[sheetName];
+  var what = sc.itemName || sc.label;
+  var name = rowLabel_(sheetName, after || before);
+  var head = name ? what + '「' + name + '」' : what;
+  if (action === 'add') return head + 'を追加';
+  if (action === 'delete') return head + 'を削除';
+  if (action === 'reorder') return sc.label + 'の並び順を変更';
+  var boolOf = function(c, v) {
+    // active は空欄＝表示、それ以外の真偽列は空欄＝いいえ
+    if (c.name === 'active') return String(v).toUpperCase() !== 'FALSE';
+    return isTrue_(v);
+  };
+  var changed = sc.columns.filter(function(c) {
+    var a = (before || {})[c.name], b = (after || {})[c.name];
+    if (c.type === 'bool') return boolOf(c, a) !== boolOf(c, b);
+    return c.name !== 'sortOrder' && String(a || '') !== String(b || '');
+  });
+  if (sheetName === '文面') return 'ページの文章「' + name + '」を変更';
+  if (changed.length === 0) return head + 'を変更';
+  if (changed.length === 1) {
+    var c = changed[0];
+    if (c.name === 'active') return head + 'を' + (boolOf(c, after.active) ? 'ホームページに表示' : '非表示に');
+    if (c.type === 'number' || (c.type === 'text' && sheetName !== '文面') || sc.keyValue) {
+      return head + 'の' + shortTitle_(c) + 'を ' + fmtVal_(c, before[c.name]) + ' → ' + fmtVal_(c, after[c.name]) + ' に変更';
+    }
+    return head + 'の' + shortTitle_(c) + 'を変更';
+  }
+  return head + 'の' + changed.slice(0, 3).map(shortTitle_).join('・') + (changed.length > 3 ? 'など' : '') + 'を変更';
+}
+
+function newHistoryId_() {
+  return 'h' + Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36);
+}
+
+/** 1件記録して id を返す。中身が変わっていない保存は記録しない（null） */
+function logChange_(ss, sheetName, action, key, before, after) {
+  try {
+    return logChangeInner_(ss, sheetName, action, key, before, after);
+  } catch (e) {
+    // 記録に失敗しても、保存そのものは済んでいる。保存失敗に見せない
+    console.warn('変更履歴の記録に失敗: ' + e.message);
+    return null;
+  }
+}
+function logChangeInner_(ss, sheetName, action, key, before, after) {
+  if (action === 'update' && sameRow_(before, after)) return null;
+  if (action === 'reorder' && before.order.join('\n') === after.order.join('\n')) return null;
+  var sh = historySheet_(ss);
+  var now = Date.now();
+
+  // 並び替えは↑↓を押すたびに呼ばれるので、直前の同じ表の並び替えにまとめる（before は最初のまま）
+  if (action === 'reorder' && sh.getLastRow() >= 2) {
+    var last = sh.getRange(sh.getLastRow(), 1, 1, HISTORY_HEADERS.length).getValues()[0];
+    if (last[2] === sheetName && last[4] === 'reorder' && !isTrue_(last[8]) && now - Number(last[1]) < REORDER_MERGE_MS) {
+      sh.getRange(sh.getLastRow(), 2).setValue(now);
+      sh.getRange(sh.getLastRow(), 8).setValue(JSON.stringify(after));
+      return String(last[0]);
+    }
+  }
+
+  var id = newHistoryId_();
+  sh.appendRow([id, now, sheetName, key == null ? '' : String(key), action,
+    summarizeChange_(sheetName, action, before, after),
+    before == null ? '' : JSON.stringify(before),
+    after == null ? '' : JSON.stringify(after), '']);
+  var extra = sh.getLastRow() - 1 - HISTORY_MAX_ROWS;
+  if (extra > 0) sh.deleteRows(2, extra);
+  return id;
+}
+
+function sameRow_(a, b) {
+  a = a || {}; b = b || {};
+  var keys = Object.keys(a).concat(Object.keys(b));
+  for (var i = 0; i < keys.length; i++) {
+    if (String(a[keys[i]] == null ? '' : a[keys[i]]) !== String(b[keys[i]] == null ? '' : b[keys[i]])) return false;
+  }
+  return true;
+}
+
+function currentOrder_(ss, sheetName) {
+  var sc = SHEET_SCHEMA[sheetName];
+  return sheetToObjects(ss, sheetName)
+    .sort(function(a, b) { return (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0); })
+    .map(function(r) { return r[sc.key]; });
+}
+
+/** 記録しておいた行オブジェクトを、そのまま1行に書き戻す（元に戻す用） */
+function writeRawRow_(sheet, sheetName, rowIdx, obj) {
+  var sc = SHEET_SCHEMA[sheetName];
+  var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0]
+    .map(function(h) { return String(h).trim(); });
+  var arr = headers.map(function(h) {
+    var v = obj[h] == null ? '' : obj[h];
+    var col = sc.columns.filter(function(c) { return c.name === h; })[0];
+    if (col && col.type === 'number' && v !== '' && !isNaN(Number(v))) return Number(v);
+    if (col && col.type === 'bool') return v === '' ? '' : (isTrue_(v) ? 'TRUE' : 'FALSE');
+    return v;
+  });
+  if (rowIdx === -1) sheet.appendRow(arr);
+  else sheet.getRange(rowIdx, 1, 1, arr.length).setValues([arr]);
+}
+
+/** 最近の変更（新しい順） */
+function adminListHistory(pw, limit) {
+  assertAdmin_(pw);
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var rows = sheetToObjects(ss, HISTORY_SHEET);
+  rows.reverse();
+  return rows.slice(0, limit || 20).map(function(r) {
+    var sc = SHEET_SCHEMA[r.sheet] || {};
+    var t = Number(r.at);
+    return {
+      id: r.id,
+      at: t ? Utilities.formatDate(new Date(t), 'Asia/Tokyo', 'M月d日 H:mm') : '',
+      sheet: r.sheet,
+      sheetLabel: sc.label || r.sheet,
+      action: r.action,
+      summary: r.summary,
+      undone: isTrue_(r.undone),
+      canUndo: r.action !== 'undo' && !isTrue_(r.undone)
+    };
+  });
+}
+
+/** 記録した1件を元に戻す。そのあと同じところが変わっていたら戻さない */
+function adminUndo(pw, historyId) {
+  assertAdmin_(pw);
+  return withLock_(function() {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var hs = historySheet_(ss);
+    var hrow = findRowIndex_(hs, 'id', historyId);
+    if (hrow === -1) throw new Error('この変更の記録が見つかりません');
+    var v = hs.getRange(hrow, 1, 1, HISTORY_HEADERS.length).getValues()[0];
+    var e = {};
+    HISTORY_HEADERS.forEach(function(h, i) { e[h] = v[i]; });
+    if (isTrue_(e.undone)) throw new Error('この変更は、もう元に戻してあります');
+    if (e.action === 'undo') throw new Error('「元に戻した」記録は、さらに戻せません');
+
+    var sheetName = String(e.sheet);
+    var sc = SHEET_SCHEMA[sheetName];
+    if (!sc) throw new Error('不明な表です: ' + sheetName);
+    var sheet = getSheetOrThrow_(ss, sheetName);
+    var before = e.before ? JSON.parse(e.before) : null;
+    var after = e.after ? JSON.parse(e.after) : null;
+    var LATER = 'この変更のあとに、同じところがまた変更されています。新しい変更から順に元に戻してください。';
+
+    if (e.action === 'reorder') {
+      if (currentOrder_(ss, sheetName).join('\n') !== after.order.join('\n')) throw new Error(LATER);
+      var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0]
+        .map(function(h) { return String(h).trim(); });
+      var soCol = headers.indexOf('sortOrder');
+      before.order.forEach(function(k, i) {
+        var ri = findRowIndex_(sheet, sc.key, k);
+        if (ri !== -1) sheet.getRange(ri, soCol + 1).setValue(i + 1);
+      });
+    } else if (sc.singleRow) {
+      if (!sameRow_(sheetToObjects(ss, sheetName)[0], after)) throw new Error(LATER);
+      writeRawRow_(sheet, sheetName, 2, before);
+    } else if (e.action === 'add') {
+      var ai = findRowIndex_(sheet, sc.key, after[sc.key]);
+      if (ai === -1 || !sameRow_(readRowByKey_(ss, sheetName, sc.key, after[sc.key]), after)) throw new Error(LATER);
+      sheet.deleteRow(ai);
+    } else if (e.action === 'delete') {
+      if (findRowIndex_(sheet, sc.key, before[sc.key]) !== -1) throw new Error(LATER);
+      writeRawRow_(sheet, sheetName, -1, before);
+    } else { // update
+      var ui = findRowIndex_(sheet, sc.key, after[sc.key]);
+      if (ui === -1 || !sameRow_(readRowByKey_(ss, sheetName, sc.key, after[sc.key]), after)) throw new Error(LATER);
+      if (String(before[sc.key]) !== String(after[sc.key]) && findRowIndex_(sheet, sc.key, before[sc.key]) !== -1) throw new Error(LATER);
+      writeRawRow_(sheet, sheetName, ui, before);
+    }
+
+    hs.getRange(hrow, HISTORY_HEADERS.indexOf('undone') + 1).setValue('TRUE');
+    var summary = '元に戻しました：' + e.summary;
+    hs.appendRow([newHistoryId_(), Date.now(), sheetName, e.key, 'undo', summary,
+      e.after, e.before, '']);
+    return { ok: true, sheet: sheetName, summary: summary, reflect: sc.reflect };
   });
 }
 
@@ -718,11 +958,15 @@ function adminAddRow(pw, sheetName, rowObj) {
       }
     }
     if (sc.reindex && (rowObj.sortOrder === '' || rowObj.sortOrder == null)) {
-      rowObj.sortOrder = Math.max(1, sheet.getLastRow()); // 末尾に追加
+      var maxSo = 0;
+      sheetToObjects(ss, sheetName).forEach(function(r) { maxSo = Math.max(maxSo, Number(r.sortOrder) || 0); });
+      rowObj.sortOrder = maxSo + 1; // 末尾に追加
     }
     var arr = normalizeRow_(sheetName, sheet, rowObj);
     sheet.appendRow(arr);
-    return { ok: true, row: rowObj };
+    var added = sc.key ? readRowByKey_(ss, sheetName, sc.key, rowObj[sc.key]) : rowObj;
+    var hid = logChange_(ss, sheetName, 'add', rowObj[sc.key], null, added);
+    return { ok: true, row: rowObj, historyId: hid, summary: summarizeChange_(sheetName, 'add', null, added), reflect: sc.reflect };
   });
 }
 
@@ -754,9 +998,18 @@ function adminUpdateRow(pw, sheetName, keyValue, rowObj) {
         throw new Error('キーが重複しています: ' + rowObj[sc.key]);
       }
     }
-    var arr = normalizeRow_(sheetName, sheet, rowObj);
+    var beforeRow = readRowByKey_(ss, sheetName, sc.key, keyValue);
+    // 管理画面は「変えた列だけ」を送る。送られていない列はシートの今の値を使う
+    // （読み込んだ時点の行をまるごと書き戻すと、並び替えや他の人の変更を古い値で消してしまう）
+    var merged = {};
+    Object.keys(beforeRow).forEach(function(k) { merged[k] = beforeRow[k]; });
+    Object.keys(rowObj).forEach(function(k) { merged[k] = rowObj[k]; });
+    var arr = normalizeRow_(sheetName, sheet, merged);
     sheet.getRange(rowIdx, 1, 1, arr.length).setValues([arr]);
-    return { ok: true, row: rowObj };
+    var afterRow = readRowByKey_(ss, sheetName, sc.key, merged[sc.key] || keyValue);
+    var hid = logChange_(ss, sheetName, 'update', keyValue, beforeRow, afterRow);
+    return { ok: true, row: afterRow, historyId: hid, changed: !sameRow_(beforeRow, afterRow),
+      summary: summarizeChange_(sheetName, 'update', beforeRow, afterRow), reflect: sc.reflect };
   });
 }
 
@@ -768,10 +1021,16 @@ function adminDeleteRow(pw, sheetName, keyValue) {
     var sc = SHEET_SCHEMA[sheetName];
     if (sc.singleRow || sc.editOnly) throw new Error('この表は削除できません（編集のみ）');
     if (sc.keyValue) throw new Error('設定は削除できません（値の編集のみ）');
+    if (sheetName === '料理プラン') {
+      var n = sheetToObjects(ss, 'コース').filter(function(c) { return String(c.categoryId) === String(keyValue); }).length;
+      if (n > 0) throw new Error('このお料理にはコースが' + n + '件あるので削除できません。お客様に見せたくないときは「隠す」を使ってください。');
+    }
     var rowIdx = findRowIndex_(sheet, sc.key, keyValue);
     if (rowIdx === -1) throw new Error('対象が見つかりません: ' + keyValue);
+    var beforeRow = readRowByKey_(ss, sheetName, sc.key, keyValue);
     sheet.deleteRow(rowIdx);
-    return { ok: true };
+    var hid = logChange_(ss, sheetName, 'delete', keyValue, beforeRow, null);
+    return { ok: true, historyId: hid, summary: summarizeChange_(sheetName, 'delete', beforeRow, null), reflect: sc.reflect };
   });
 }
 
@@ -787,11 +1046,13 @@ function adminReorder(pw, sheetName, orderedKeys) {
       .map(function(h) { return String(h).trim(); });
     var soCol = headers.indexOf('sortOrder');
     if (soCol === -1) throw new Error('sortOrder列がありません');
+    var beforeOrder = currentOrder_(ss, sheetName);
     for (var i = 0; i < orderedKeys.length; i++) {
       var rowIdx = findRowIndex_(sheet, sc.key, orderedKeys[i]);
       if (rowIdx !== -1) sheet.getRange(rowIdx, soCol + 1).setValue(i + 1);
     }
-    return { ok: true };
+    var hid = logChange_(ss, sheetName, 'reorder', '', { order: beforeOrder }, { order: currentOrder_(ss, sheetName) });
+    return { ok: true, historyId: hid, reflect: sc.reflect };
   });
 }
 
@@ -803,13 +1064,16 @@ function adminUpdateSingleRow(pw, sheetName, rowObj) {
     var sheet = getSheetOrThrow_(ss, sheetName);
     var sc = SHEET_SCHEMA[sheetName];
     if (!sc.singleRow) throw new Error('この表は単一行編集ではありません');
-    var arr = normalizeRow_(sheetName, sheet, rowObj);
-    if (sheet.getLastRow() < 2) {
-      sheet.getRange(2, 1, 1, arr.length).setValues([arr]);
-    } else {
-      sheet.getRange(2, 1, 1, arr.length).setValues([arr]);
-    }
-    return { ok: true, row: rowObj };
+    var beforeRow = sheetToObjects(ss, sheetName)[0] || {};
+    var merged = {};
+    Object.keys(beforeRow).forEach(function(k) { merged[k] = beforeRow[k]; });
+    Object.keys(rowObj).forEach(function(k) { merged[k] = rowObj[k]; });
+    var arr = normalizeRow_(sheetName, sheet, merged);
+    sheet.getRange(2, 1, 1, arr.length).setValues([arr]);
+    var afterRow = sheetToObjects(ss, sheetName)[0] || {};
+    var hid = logChange_(ss, sheetName, 'update', '', beforeRow, afterRow);
+    return { ok: true, row: afterRow, historyId: hid, changed: !sameRow_(beforeRow, afterRow),
+      summary: summarizeChange_(sheetName, 'update', beforeRow, afterRow), reflect: sc.reflect };
   });
 }
 
