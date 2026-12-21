@@ -464,10 +464,15 @@ function loadCuisineData(callback, fadeTargetId) {
           data.freeDrink.price = Number(data.freeDrink.price) || 0;
         }
 
-        // データ変更チェック（ID一覧で比較）
+        // データ変更チェック
+        // ・中身（価格・文面など）が全く同じなら描き直さない（ちらつき防止）
+        // ・プラン構成（ID一覧）が変わったときだけフェードで切り替える
+        // ※以前はID一覧だけで比較していたため、価格だけの変更が画面に出なかった
+        var unchanged = JSON.stringify(CUISINE_DATA) === JSON.stringify(data);
         var oldIds = CUISINE_DATA.plans.map(function(p) { return p.id; }).join(',');
         var newIds = data.plans.map(function(p) { return p.id; }).join(',');
         CUISINE_DATA = data;
+        if (unchanged) return;
 
         if (oldIds !== newIds && fadeTargetId) {
           var el = document.getElementById(fadeTargetId);
@@ -481,7 +486,6 @@ function loadCuisineData(callback, fadeTargetId) {
             return;
           }
         }
-        if (oldIds === newIds) return;
       } else {
         CUISINE_DATA = CUISINE_DATA_FALLBACK;
       }

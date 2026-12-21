@@ -170,11 +170,11 @@ body{font-family:'Noto Sans JP',sans-serif;letter-spacing:.05em}
 <h3 class="font-serif text-4xl mb-8"><!--T:index.cuisine_intro.title-->最新の旬を、<br>確かなおもてなしで。<!--/T--></h3>
 <p class="text-gray-600 leading-loose mb-10"><!--T:index.cuisine_intro.lead-->厳選された地元の食材、季節の移ろいを感じる彩り。会席料理から、カジュアルな立食ビュッフェ、会議用のお弁当まで、ご予算と用途に合わせて幅広くご提案いたします。<!--/T--></p>
 <div class="space-y-6">
-<div class="flex items-center justify-between border-b border-gray-100 pb-4"><div><span class="text-sm font-bold text-primary block">会席料理</span><span class="text-xs text-gray-400">お一人おひとりにサービスするコース料理</span></div><span class="text-xl font-serif text-accent-gold">&yen;5,200<span class="text-sm text-gray-500">〜(税込)</span></span></div>
-<div class="flex items-center justify-between border-b border-gray-100 pb-4"><div><span class="text-sm font-bold text-primary block">シッティング（卓盛）</span><span class="text-xs text-gray-400">大皿盛り込み、スタッフがお取り分け</span></div><span class="text-xl font-serif text-accent-gold">&yen;4,700<span class="text-sm text-gray-500">〜(税込)</span></span></div>
-<div class="flex items-center justify-between border-b border-gray-100 pb-4"><div><span class="text-sm font-bold text-primary block">ビュッフェ料理（立食・着席）</span><span class="text-xs text-gray-400">20名様以上〜</span></div><span class="text-xl font-serif text-accent-gold">&yen;4,700<span class="text-sm text-gray-500">〜(税込)</span></span></div>
-<div class="flex items-center justify-between border-b border-gray-100 pb-4"><div><span class="text-sm font-bold text-primary block">弁当宴会</span><span class="text-xs text-gray-400">開宴前にデザート以外全てお出しします</span></div><span class="text-xl font-serif text-accent-gold">&yen;4,200<span class="text-sm text-gray-500">〜(税込)</span></span></div>
-<div class="flex items-center justify-between border-b border-gray-100 pb-4"><div><span class="text-sm font-bold text-primary block">割子弁当</span><span class="text-xs text-gray-400">会議後のご昼食・お持ち帰りにも</span></div><span class="text-xl font-serif text-accent-gold">&yen;2,500<span class="text-sm text-gray-500">〜(税込)</span></span></div>
+<div class="flex items-center justify-between border-b border-gray-100 pb-4"><div><span class="text-sm font-bold text-primary block">会席料理</span><span class="text-xs text-gray-400">お一人おひとりにサービスするコース料理</span></div><span class="text-xl font-serif text-accent-gold">&yen;<span data-plan-price="kaiseki">5,700</span><span class="text-sm text-gray-500">〜(税込)</span></span></div>
+<div class="flex items-center justify-between border-b border-gray-100 pb-4"><div><span class="text-sm font-bold text-primary block">シッティング（卓盛）</span><span class="text-xs text-gray-400">大皿盛り込み、スタッフがお取り分け</span></div><span class="text-xl font-serif text-accent-gold">&yen;<span data-plan-price="sitting">5,200</span><span class="text-sm text-gray-500">〜(税込)</span></span></div>
+<div class="flex items-center justify-between border-b border-gray-100 pb-4"><div><span class="text-sm font-bold text-primary block">ビュッフェ料理（立食・着席）</span><span class="text-xs text-gray-400">20名様以上〜</span></div><span class="text-xl font-serif text-accent-gold">&yen;<span data-plan-price="buffet">5,200</span><span class="text-sm text-gray-500">〜(税込)</span></span></div>
+<div class="flex items-center justify-between border-b border-gray-100 pb-4"><div><span class="text-sm font-bold text-primary block">弁当宴会</span><span class="text-xs text-gray-400">開宴前にデザート以外全てお出しします</span></div><span class="text-xl font-serif text-accent-gold">&yen;<span data-plan-price="bento_banquet">4,000</span><span class="text-sm text-gray-500">〜(税込)</span></span></div>
+<div class="flex items-center justify-between border-b border-gray-100 pb-4"><div><span class="text-sm font-bold text-primary block">割子弁当</span><span class="text-xs text-gray-400">会議後のご昼食・お持ち帰りにも</span></div><span class="text-xl font-serif text-accent-gold">&yen;<span data-plan-price="warigo">3,000</span><span class="text-sm text-gray-500">〜(税込)</span></span></div>
 </div>
 <div class="mt-10"><a class="inline-flex items-center gap-2 text-primary font-bold hover:text-accent-gold transition-all" href="cuisine.html" target="_top">料理メニューを詳しく見る <span class="material-symbols-outlined">arrow_right_alt</span></a></div>
 </div>
@@ -238,4 +238,21 @@ body{font-family:'Noto Sans JP',sans-serif;letter-spacing:.05em}
 </div>
 </footer>
 <script src="js/contact-popup.js" defer></script>
+<script src="js/banquet-data.js"></script>
+<script>
+// お料理紹介の価格を「料理プラン」シートと連動させる
+// （HTMLの数字は読み込み失敗時の予備。表示後にシートの値で上書きする）
+function renderHomePrices(data) {
+  if (!data || !data.plans) return;
+  data.plans.forEach(function(plan) {
+    var price = Number(plan.price);
+    if (!(price > 0)) return;
+    document.querySelectorAll('[data-plan-price="' + plan.id + '"]').forEach(function(el) {
+      el.textContent = price.toLocaleString('ja-JP');
+    });
+  });
+}
+renderHomePrices(CUISINE_DATA);
+loadCuisineData(renderHomePrices);
+</script>
 </body></html>
