@@ -28,8 +28,8 @@ var CUISINE_DATA_FALLBACK = {
       "badgeText": "個別提供",
       "badgeColor": "primary",
       "sortOrder": 1,
-      "active": "true",
-      "venueIncluded": "true",
+      "active": "TRUE",
+      "venueIncluded": "TRUE",
       "courses": []
     },
     {
@@ -42,8 +42,8 @@ var CUISINE_DATA_FALLBACK = {
       "badgeText": "スタッフ配膳",
       "badgeColor": "accent-gold",
       "sortOrder": 2,
-      "active": "true",
-      "venueIncluded": "true",
+      "active": "TRUE",
+      "venueIncluded": "TRUE",
       "courses": []
     },
     {
@@ -56,8 +56,8 @@ var CUISINE_DATA_FALLBACK = {
       "badgeText": "セルフサービス",
       "badgeColor": "gray-800",
       "sortOrder": 3,
-      "active": "true",
-      "venueIncluded": "true",
+      "active": "TRUE",
+      "venueIncluded": "TRUE",
       "courses": []
     },
     {
@@ -70,8 +70,8 @@ var CUISINE_DATA_FALLBACK = {
       "badgeText": "宴会向け",
       "badgeColor": "primary",
       "sortOrder": 4,
-      "active": "true",
-      "venueIncluded": "true",
+      "active": "TRUE",
+      "venueIncluded": "TRUE",
       "courses": []
     },
     {
@@ -84,8 +84,8 @@ var CUISINE_DATA_FALLBACK = {
       "badgeText": "会議向け",
       "badgeColor": "accent-gold",
       "sortOrder": 5,
-      "active": "true",
-      "venueIncluded": "",
+      "active": "TRUE",
+      "venueIncluded": "FALSE",
       "courses": []
     },
     {
@@ -98,8 +98,8 @@ var CUISINE_DATA_FALLBACK = {
       "badgeText": "披露宴",
       "badgeColor": "accent-gold",
       "sortOrder": 6,
-      "active": "true",
-      "venueIncluded": "true",
+      "active": "TRUE",
+      "venueIncluded": "TRUE",
       "courses": []
     }
   ],
